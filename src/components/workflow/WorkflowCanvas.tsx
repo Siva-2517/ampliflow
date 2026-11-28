@@ -6,23 +6,32 @@ import {
   Panel,
   ReactFlow,
   useReactFlow,
+  type Connection,
+  type IsValidConnection,
+  type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { LayoutGrid, Maximize2, Plus, RotateCcw } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NODE_CATALOG } from '../../data/nodeCatalog';
 import { useWorkflowStore } from '../../store/useWorkflowStore';
-import type { WorkflowNode, WorkflowNodeKind } from '../../types/workflow';
+import { wouldCreateCycle } from '../../utils/graph';
+import { getEstimatedNodeDimensions } from '../../utils/layout';
+import type { WorkflowEdge, WorkflowNode, WorkflowNodeKind } from '../../types/workflow';
 import { edgeTypes, nodeTypes } from '../nodes/nodeRegistry';
 import { NodeIcon } from '../ui/NodeIcon';
 
 export function WorkflowCanvas() {
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, setCenter, getZoom } = useReactFlow<
+    WorkflowNode,
+    WorkflowEdge
+  >();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   const nodes = useWorkflowStore((s) => s.nodes);
   const edges = useWorkflowStore((s) => s.edges);
+  const focusRequest = useWorkflowStore((s) => s.focusRequest);
   const onNodesChange = useWorkflowStore((s) => s.onNodesChange);
   const onEdgesChange = useWorkflowStore((s) => s.onEdgesChange);
   const onConnect = useWorkflowStore((s) => s.onConnect);
@@ -80,6 +89,49 @@ export function WorkflowCanvas() {
     });
   };
 
+  const isValidConnection = useCallback<IsValidConnection<WorkflowEdge>>(
+    (connection: Connection | WorkflowEdge) => {
+      if (!connection.source || !connection.target) return false;
+      if (connection.source === connection.target) return false;
+      const targetNode = nodes.find((n) => n.id === connection.target);
+      if (!targetNode || targetNode.data.category === 'triggers') return false;
+      return !wouldCreateCycle(edges, connection.source, connection.target);
+    },
+    [nodes, edges]
+  );
+
+  const handleInit = useCallback(
+    (instance: ReactFlowInstance<WorkflowNode, WorkflowEdge>) => {
+      const currentNodes = useWorkflowStore.getState().nodes;
+      if (currentNodes.length === 0) return;
+      const topNodes = [...currentNodes]
+        .sort((a, b) => a.position.y - b.position.y)
+        .slice(0, 3);
+      requestAnimationFrame(() => {
+        instance.fitView({
+          nodes: topNodes,
+          padding: 0.25,
+          minZoom: 0.72,
+          maxZoom: 0.92,
+        });
+      });
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    const target = nodes.find((n) => n.id === focusRequest.nodeId);
+    if (!target) return;
+    const dims = getEstimatedNodeDimensions(target);
+    const centerX = target.position.x + dims.width / 2;
+    const centerY = target.position.y + dims.height / 2;
+    setCenter(centerX, centerY, {
+      zoom: Math.max(getZoom(), 0.88),
+      duration: 280,
+    });
+  }, [focusRequest, nodes, setCenter, getZoom]);
+
   return (
     <div ref={wrapperRef} className="relative h-full w-full flex-1 bg-[#F7F8FA]">
       <ReactFlow
@@ -87,9 +139,11 @@ export function WorkflowCanvas() {
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        onInit={handleInit}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        isValidConnection={isValidConnection}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         onNodeDragStart={() => {
@@ -106,8 +160,6 @@ export function WorkflowCanvas() {
           setSelectedNodeId(null);
           setQuickAddOpen(false);
         }}
-        fitView
-        fitViewOptions={{ padding: 0.18, maxZoom: 1 }}
         minZoom={0.25}
         maxZoom={1.75}
         deleteKeyCode={['Backspace', 'Delete']}
@@ -140,16 +192,16 @@ export function WorkflowCanvas() {
             return '#4F46E5';
           }}
           maskColor="rgba(247, 248, 250, 0.72)"
-          className="!hidden !rounded-xl !border !border-[#E7EAF0] !bg-white !shadow-sm sm:!block"
+          className="!hidden !rounded-xl !border !border-[#E7EAF0] !bg-white !shadow-sm md:!block"
         />
 
         {/* Top-left Canvas Quick Controls */}
-        <Panel position="top-left" className="flex items-center gap-2">
+        <Panel position="top-left" className="flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-2">
           <div className="relative">
             <button
               type="button"
               onClick={() => setQuickAddOpen((prev) => !prev)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-xs font-medium text-[#171923] shadow-xs transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-xs font-medium text-[#171923] shadow-xs transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
             >
               <Plus className="h-3.5 w-3.5 text-indigo-600" />
               <span>Add Node</span>
@@ -193,34 +245,47 @@ export function WorkflowCanvas() {
               );
             }}
             title="Automatically arrange nodes with even spacing"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-xs font-medium text-[#697386] shadow-xs transition-colors hover:text-[#171923]"
+            aria-label="Auto Layout"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-xs font-medium text-[#697386] shadow-xs transition-colors hover:text-[#171923]"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Auto Layout</span>
+            <span className="hidden md:inline">Auto Layout</span>
           </button>
 
           <button
             type="button"
             onClick={() => fitView({ padding: 0.2, duration: 250 })}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-xs font-medium text-[#697386] shadow-xs transition-colors hover:text-[#171923]"
+            title="Fit workflow to screen"
+            aria-label="Fit View"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-xs font-medium text-[#697386] shadow-xs transition-colors hover:text-[#171923]"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Fit View</span>
+            <span className="hidden md:inline">Fit View</span>
           </button>
 
           <button
             type="button"
             onClick={() => {
               resetToSampleWorkflow();
-              requestAnimationFrame(() =>
-                fitView({ padding: 0.18, duration: 250 })
-              );
+              requestAnimationFrame(() => {
+                const topNodes = [...useWorkflowStore.getState().nodes]
+                  .sort((a, b) => a.position.y - b.position.y)
+                  .slice(0, 3);
+                fitView({
+                  nodes: topNodes,
+                  padding: 0.25,
+                  minZoom: 0.72,
+                  maxZoom: 0.92,
+                  duration: 250,
+                });
+              });
             }}
             title="Reset to sample SaaS Founder Outreach workflow"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-xs font-medium text-[#697386] shadow-xs transition-colors hover:text-[#171923]"
+            aria-label="Reset Sample"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-xs font-medium text-[#697386] shadow-xs transition-colors hover:text-[#171923]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Reset Sample</span>
+            <span className="hidden lg:inline">Reset Sample</span>
           </button>
         </Panel>
       </ReactFlow>

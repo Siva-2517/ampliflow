@@ -175,7 +175,9 @@ export function PreviewModal() {
                   detail = renderPersonalizedText(cfg.message, prospect);
                 } else if (step.data.kind === 'delay') {
                   const cfg = step.data.config as DelayConfig;
-                  detail = `Wait ${cfg.duration} ${cfg.unit}${
+                  const unitLabel =
+                    cfg.duration === 1 ? cfg.unit.slice(0, -1) : cfg.unit;
+                  detail = `Wait ${cfg.duration} ${unitLabel}${
                     cfg.businessHoursOnly ? ' (business hours only)' : ''
                   }`;
                 }

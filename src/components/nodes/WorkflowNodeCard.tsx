@@ -253,6 +253,7 @@ export function WorkflowNodeCard({ id, data, selected }: NodeProps<WorkflowNode>
         <Handle
           type="target"
           position={Position.Top}
+          aria-label={`Connect into ${data.label}`}
           className="!h-2.5 !w-2.5 !border-2 !border-white !bg-amber-500"
         />
 
@@ -305,6 +306,7 @@ export function WorkflowNodeCard({ id, data, selected }: NodeProps<WorkflowNode>
         <Handle
           type="source"
           position={Position.Bottom}
+          aria-label={`Connect from ${data.label}`}
           className="!h-2.5 !w-2.5 !border-2 !border-white !bg-amber-500"
         />
 
@@ -352,6 +354,7 @@ export function WorkflowNodeCard({ id, data, selected }: NodeProps<WorkflowNode>
         <Handle
           type="target"
           position={Position.Top}
+          aria-label={`Connect into ${data.label}`}
           className="!h-2.5 !w-2.5 !border-2 !border-white !bg-indigo-500"
         />
       )}
@@ -437,6 +440,7 @@ export function WorkflowNodeCard({ id, data, selected }: NodeProps<WorkflowNode>
             type="source"
             id={isCondition ? 'yes' : 'a'}
             position={Position.Bottom}
+            aria-label={isCondition ? `${data.label} Yes branch` : `${data.label} Variant A branch`}
             style={{ left: '26%' }}
             className={`!h-2.5 !w-2.5 !border-2 !border-white ${
               isCondition ? '!bg-emerald-500' : '!bg-indigo-500'
@@ -446,6 +450,7 @@ export function WorkflowNodeCard({ id, data, selected }: NodeProps<WorkflowNode>
             type="source"
             id={isCondition ? 'no' : 'b'}
             position={Position.Bottom}
+            aria-label={isCondition ? `${data.label} No branch` : `${data.label} Variant B branch`}
             style={{ left: '74%' }}
             className={`!h-2.5 !w-2.5 !border-2 !border-white ${
               isCondition ? '!bg-slate-400' : '!bg-violet-500'
@@ -457,6 +462,7 @@ export function WorkflowNodeCard({ id, data, selected }: NodeProps<WorkflowNode>
           <Handle
             type="source"
             position={Position.Bottom}
+            aria-label={`Connect from ${data.label}`}
             className={`!h-2.5 !w-2.5 !border-2 !border-white ${
               isTrigger ? '!bg-emerald-500' : '!bg-indigo-500'
             }`}

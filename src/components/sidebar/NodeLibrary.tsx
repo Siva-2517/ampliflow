@@ -103,7 +103,7 @@ export function NodeLibrary({ open, onCloseMobile }: NodeLibraryProps) {
               type="button"
               onClick={onCloseMobile}
               aria-label="Close node library"
-              className="rounded-md p-1 text-[#697386] hover:bg-[#F7F8FA] lg:hidden"
+              className="rounded-md p-1 text-[#697386] hover:bg-[#F7F8FA] xl:hidden"
             >
               <X className="h-4 w-4" />
             </button>
@@ -182,7 +182,7 @@ export function NodeLibrary({ open, onCloseMobile }: NodeLibraryProps) {
                             <span className="truncate text-[12.5px] font-medium text-[#171923]">
                               {item.label}
                             </span>
-                            <div className="flex items-center gap-0.5">
+                            <div className="flex shrink-0 items-center gap-0.5">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -190,7 +190,7 @@ export function NodeLibrary({ open, onCloseMobile }: NodeLibraryProps) {
                                 }
                                 title={`Add ${item.label}`}
                                 aria-label={`Add ${item.label} to canvas`}
-                                className="flex h-5 w-5 items-center justify-center rounded text-[#697386] opacity-0 transition-opacity hover:bg-indigo-50 hover:text-indigo-600 group-hover:opacity-100"
+                                className="hidden h-5 w-5 items-center justify-center rounded text-[#697386] hover:bg-indigo-50 hover:text-indigo-600 group-hover:flex group-focus-within:flex"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                               </button>

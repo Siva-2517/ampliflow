@@ -266,10 +266,14 @@ export function NodeConfigForm({ node, onCloseMobile }: NodeConfigFormProps) {
           {node.data.kind === 'campaign_start' && (
             <div className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#171923]">
+                <label
+                  htmlFor="cfg-entry-source"
+                  className="mb-1 block text-xs font-medium text-[#171923]"
+                >
                   Lead entry source
                 </label>
                 <select
+                  id="cfg-entry-source"
                   value={(config as CampaignStartConfig).entrySource}
                   onChange={(e) =>
                     updateField<CampaignStartConfig>({
@@ -285,10 +289,14 @@ export function NodeConfigForm({ node, onCloseMobile }: NodeConfigFormProps) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#171923]">
+                <label
+                  htmlFor="cfg-daily-limit"
+                  className="mb-1 block text-xs font-medium text-[#171923]"
+                >
                   Daily enrollment limit
                 </label>
                 <input
+                  id="cfg-daily-limit"
                   type="number"
                   min={1}
                   max={200}
@@ -501,7 +509,10 @@ export function NodeConfigForm({ node, onCloseMobile }: NodeConfigFormProps) {
                 <>
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <label className="text-xs font-medium text-[#171923]">
+                      <label
+                        htmlFor="cfg-invite-note"
+                        className="text-xs font-medium text-[#171923]"
+                      >
                         Invitation note
                       </label>
                       <span
@@ -517,6 +528,7 @@ export function NodeConfigForm({ node, onCloseMobile }: NodeConfigFormProps) {
                       </span>
                     </div>
                     <textarea
+                      id="cfg-invite-note"
                       ref={textareaRef}
                       rows={4}
                       value={(config as SendConnectionRequestConfig).note}
@@ -633,7 +645,10 @@ export function NodeConfigForm({ node, onCloseMobile }: NodeConfigFormProps) {
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-xs font-medium text-[#171923]">
+                  <label
+                    htmlFor="cfg-message-body"
+                    className="text-xs font-medium text-[#171923]"
+                  >
                     Message template
                   </label>
                   <span className="text-[11px] tabular-nums text-[#697386]">
@@ -641,6 +656,7 @@ export function NodeConfigForm({ node, onCloseMobile }: NodeConfigFormProps) {
                   </span>
                 </div>
                 <textarea
+                  id="cfg-message-body"
                   ref={textareaRef}
                   rows={5}
                   value={(config as SendMessageConfig).message}
@@ -722,10 +738,14 @@ export function NodeConfigForm({ node, onCloseMobile }: NodeConfigFormProps) {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#171923]">
+                  <label
+                    htmlFor="cfg-delay-duration"
+                    className="mb-1 block text-xs font-medium text-[#171923]"
+                  >
                     Duration
                   </label>
                   <input
+                    id="cfg-delay-duration"
                     type="number"
                     min={1}
                     max={365}
@@ -739,10 +759,14 @@ export function NodeConfigForm({ node, onCloseMobile }: NodeConfigFormProps) {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#171923]">
+                  <label
+                    htmlFor="cfg-delay-unit"
+                    className="mb-1 block text-xs font-medium text-[#171923]"
+                  >
                     Unit
                   </label>
                   <select
+                    id="cfg-delay-unit"
                     value={(config as DelayConfig).unit}
                     onChange={(e) =>
                       updateField<DelayConfig>({

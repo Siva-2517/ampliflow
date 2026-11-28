@@ -17,7 +17,7 @@ interface ContextualHelpPanelProps {
 export function ContextualHelpPanel({ onCloseMobile }: ContextualHelpPanelProps) {
   const nodes = useWorkflowStore((s) => s.nodes);
   const edges = useWorkflowStore((s) => s.edges);
-  const setSelectedNodeId = useWorkflowStore((s) => s.setSelectedNodeId);
+  const focusNode = useWorkflowStore((s) => s.focusNode);
   const setPreviewOpen = useWorkflowStore((s) => s.setPreviewOpen);
 
   const validation = useMemo(
@@ -85,7 +85,7 @@ export function ContextualHelpPanel({ onCloseMobile }: ContextualHelpPanelProps)
                 type="button"
                 onClick={() => {
                   if (issue.nodeId) {
-                    setSelectedNodeId(issue.nodeId);
+                    focusNode(issue.nodeId);
                     onCloseMobile?.();
                   }
                 }}

@@ -29,8 +29,6 @@ export function estimateCampaignDuration(
   const triggers = nodes.filter((n) => n.data.category === 'triggers');
   const roots = triggers.length > 0 ? triggers : [nodes[0]];
 
-  const visitedMax = new Map<string, number>();
-
   const dfsMaxHours = (nodeId: string, stack: Set<string>): number => {
     if (stack.has(nodeId)) return 0;
     const node = nodeMap.get(nodeId);
@@ -55,9 +53,7 @@ export function estimateCampaignDuration(
       if (hours > maxChild) maxChild = hours;
     }
 
-    const total = ownHours + maxChild;
-    visitedMax.set(nodeId, total);
-    return total;
+    return ownHours + maxChild;
   };
 
   let maxHours = 0;
@@ -68,6 +64,15 @@ export function estimateCampaignDuration(
 
   if (maxHours === 0) {
     return { label: 'Immediate', minDays: 0, maxDays: 0 };
+  }
+
+  if (maxHours < 1) {
+    const mins = Math.max(1, Math.round(maxHours * 60));
+    return {
+      label: `~${mins} min`,
+      minDays: 0,
+      maxDays: 1,
+    };
   }
 
   if (maxHours < 24) {

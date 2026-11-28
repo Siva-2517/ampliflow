@@ -5,7 +5,6 @@ import {
   Eye,
   Maximize2,
   PanelLeft,
-  PanelRight,
   Pencil,
   Play,
   Redo2,
@@ -47,7 +46,7 @@ export function TopHeader({
   const setTestingState = useWorkflowStore((s) => s.setTestingState);
   const setPreviewOpen = useWorkflowStore((s) => s.setPreviewOpen);
   const setLaunchModalOpen = useWorkflowStore((s) => s.setLaunchModalOpen);
-  const setSelectedNodeId = useWorkflowStore((s) => s.setSelectedNodeId);
+  const focusNode = useWorkflowStore((s) => s.focusNode);
   const addToast = useWorkflowStore((s) => s.addToast);
 
   const [isEditingName, setIsEditingName] = useState(false);
@@ -85,7 +84,7 @@ export function TopHeader({
     if (!validation.isValid) {
       const firstError = validation.errors[0];
       if (firstError?.nodeId) {
-        setSelectedNodeId(firstError.nodeId);
+        focusNode(firstError.nodeId);
       }
       addToast({
         type: 'error',
@@ -153,9 +152,9 @@ export function TopHeader({
   };
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#E7EAF0] bg-white px-3 lg:px-4">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[#E7EAF0] bg-white px-3 lg:gap-3 lg:px-4">
       {/* Left: Library toggle, Breadcrumb, Editable Title, Status */}
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-2.5">
         <button
           type="button"
           onClick={onToggleLibrary}
@@ -166,14 +165,14 @@ export function TopHeader({
           <PanelLeft className="h-4 w-4" />
         </button>
 
-        <div className="min-w-0">
-          <div className="hidden items-center gap-1 text-[11px] font-medium text-[#697386] sm:flex">
+        <div className="min-w-0 flex-1">
+          <div className="hidden items-center gap-1 whitespace-nowrap text-[11px] font-medium text-[#697386] lg:flex">
             <span>Campaigns</span>
-            <ChevronRight className="h-3 w-3 text-[#A3ACB9]" />
+            <ChevronRight className="h-3 w-3 shrink-0 text-[#A3ACB9]" />
             <span>New Campaign</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             {isEditingName ? (
               <input
                 ref={inputRef}
@@ -189,7 +188,7 @@ export function TopHeader({
                   }
                 }}
                 aria-label="Campaign name"
-                className="h-6 w-48 rounded border border-indigo-500 bg-white px-1.5 text-sm font-semibold text-[#171923] outline-none sm:w-64"
+                className="h-6 w-40 max-w-full rounded border border-indigo-500 bg-white px-1.5 text-sm font-semibold text-[#171923] outline-none sm:w-56 lg:w-64"
               />
             ) : (
               <button
@@ -206,7 +205,7 @@ export function TopHeader({
             )}
 
             <span
-              className={`hidden items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium sm:inline-flex ${
+              className={`hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium lg:inline-flex ${
                 campaignStatus === 'active'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                   : 'border-[#E7EAF0] bg-[#F7F8FA] text-[#697386]'
@@ -230,7 +229,7 @@ export function TopHeader({
       {/* Right: Undo/Redo, Zoom, Preview, Test, Launch */}
       <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
         {/* Undo / Redo */}
-        <div className="hidden items-center rounded-lg border border-[#E7EAF0] bg-white p-0.5 sm:flex">
+        <div className="flex items-center rounded-lg border border-[#E7EAF0] bg-white p-0.5">
           <button
             type="button"
             onClick={undo}
@@ -291,7 +290,7 @@ export function TopHeader({
         <button
           type="button"
           onClick={() => setPreviewOpen(true)}
-          className="hidden h-8 items-center gap-1.5 rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-[12.5px] font-medium text-[#171923] transition-colors hover:bg-[#F7F8FA] md:inline-flex"
+          className="hidden h-8 items-center gap-1.5 rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-[12.5px] font-medium text-[#171923] transition-colors hover:bg-[#F7F8FA] sm:inline-flex"
         >
           <Eye className="h-3.5 w-3.5 text-[#697386]" />
           <span>Preview</span>
@@ -302,14 +301,18 @@ export function TopHeader({
           type="button"
           onClick={handleTestWorkflow}
           disabled={isTesting}
-          className="hidden h-8 items-center gap-1.5 rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-[12.5px] font-medium text-[#171923] transition-colors hover:bg-[#F7F8FA] disabled:opacity-60 lg:inline-flex"
+          aria-label="Test workflow simulation"
+          className="hidden h-8 items-center gap-1.5 rounded-lg border border-[#E7EAF0] bg-white px-2.5 text-[12.5px] font-medium text-[#171923] transition-colors hover:bg-[#F7F8FA] disabled:opacity-60 md:inline-flex"
         >
           <Play
             className={`h-3.5 w-3.5 ${
               isTesting ? 'animate-pulse text-indigo-600' : 'text-[#697386]'
             }`}
           />
-          <span>{isTesting ? 'Testing…' : 'Test Workflow'}</span>
+          <span>
+            {isTesting ? 'Testing…' : 'Test'}
+            <span className="hidden xl:inline"> Workflow</span>
+          </span>
         </button>
 
         {/* Inspector Drawer Toggle (visible below lg) */}
@@ -330,17 +333,9 @@ export function TopHeader({
           className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-[12.5px] font-semibold text-white shadow-xs transition-all hover:bg-indigo-700 active:scale-[0.99]"
         >
           <Rocket className="h-3.5 w-3.5" />
-          <span>Launch Campaign</span>
-        </button>
-
-        {/* Mobile quick inspector hint */}
-        <button
-          type="button"
-          onClick={onOpenMobileInspector}
-          className="hidden"
-          aria-hidden="true"
-        >
-          <PanelRight className="h-4 w-4" />
+          <span>
+            Launch<span className="hidden sm:inline"> Campaign</span>
+          </span>
         </button>
       </div>
     </header>

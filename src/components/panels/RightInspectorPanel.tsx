@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Crosshair, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { useWorkflowStore } from '../../store/useWorkflowStore';
 import { ContextualHelpPanel } from './ContextualHelpPanel';
@@ -15,6 +15,7 @@ export function RightInspectorPanel({
 }: RightInspectorPanelProps) {
   const nodes = useWorkflowStore((s) => s.nodes);
   const selectedNodeId = useWorkflowStore((s) => s.selectedNodeId);
+  const focusNode = useWorkflowStore((s) => s.focusNode);
 
   const selectedNode = useMemo(
     () => nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -27,18 +28,35 @@ export function RightInspectorPanel({
         <span className="text-[12.5px] font-semibold text-[#171923]">
           {selectedNode ? 'Step Configuration' : 'Campaign Guide'}
         </span>
-        <button
-          type="button"
-          onClick={onCloseMobile}
-          aria-label="Close panel"
-          className="rounded-md p-1 text-[#697386] hover:bg-[#F7F8FA] lg:hidden"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {selectedNode && (
+            <button
+              type="button"
+              onClick={() => focusNode(selectedNode.id)}
+              title="Locate step on canvas"
+              aria-label="Locate step on canvas"
+              className="rounded-md p-1 text-[#697386] hover:bg-[#F7F8FA] hover:text-[#171923]"
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close panel"
+            className="rounded-md p-1 text-[#697386] hover:bg-[#F7F8FA] lg:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {selectedNode ? (
-        <NodeConfigForm node={selectedNode} onCloseMobile={onCloseMobile} />
+        <NodeConfigForm
+          key={selectedNode.id}
+          node={selectedNode}
+          onCloseMobile={onCloseMobile}
+        />
       ) : (
         <ContextualHelpPanel onCloseMobile={onCloseMobile} />
       )}
@@ -50,7 +68,7 @@ export function RightInspectorPanel({
       {/* Desktop docked panel */}
       <aside
         aria-label="Inspector panel"
-        className="hidden h-full w-[336px] shrink-0 border-l border-[#E7EAF0] bg-white lg:block"
+        className="hidden h-full w-[304px] xl:w-[336px] shrink-0 border-l border-[#E7EAF0] bg-white lg:block"
       >
         {panelContent}
       </aside>

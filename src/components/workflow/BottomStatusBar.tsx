@@ -15,7 +15,7 @@ import { validateWorkflow } from '../../utils/validation';
 export function BottomStatusBar() {
   const nodes = useWorkflowStore((s) => s.nodes);
   const edges = useWorkflowStore((s) => s.edges);
-  const setSelectedNodeId = useWorkflowStore((s) => s.setSelectedNodeId);
+  const focusNode = useWorkflowStore((s) => s.focusNode);
   const [issuesOpen, setIssuesOpen] = useState(false);
 
   const stats = useMemo(() => {
@@ -44,7 +44,7 @@ export function BottomStatusBar() {
   return (
     <footer className="relative flex h-10 shrink-0 items-center justify-between gap-3 border-t border-[#E7EAF0] bg-white px-4 text-[12px] text-[#697386]">
       {/* Left: Metrics */}
-      <div className="flex items-center gap-4 overflow-x-auto">
+      <div className="flex min-w-0 items-center gap-3 overflow-hidden lg:gap-4">
         <div className="flex shrink-0 items-center gap-1.5">
           <Layers className="h-3.5 w-3.5 text-[#9AA2B1]" />
           <span className="font-medium tabular-nums text-[#171923]">
@@ -53,7 +53,7 @@ export function BottomStatusBar() {
           <span>nodes</span>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+        <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
           <Zap className="h-3.5 w-3.5 text-indigo-500" />
           <span className="font-medium tabular-nums text-[#171923]">
             {stats.totalActions}
@@ -61,7 +61,7 @@ export function BottomStatusBar() {
           <span>actions</span>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+        <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
           <GitBranch className="h-3.5 w-3.5 text-violet-500" />
           <span className="font-medium tabular-nums text-[#171923]">
             {stats.totalConditions}
@@ -71,7 +71,7 @@ export function BottomStatusBar() {
 
         <div className="flex shrink-0 items-center gap-1.5">
           <Clock className="h-3.5 w-3.5 text-amber-500" />
-          <span>Est. duration:</span>
+          <span className="hidden md:inline">Est. duration:</span>
           <span className="font-medium tabular-nums text-[#171923]">
             {stats.duration.label}
           </span>
@@ -134,7 +134,7 @@ export function BottomStatusBar() {
                   key={issue.id}
                   type="button"
                   onClick={() => {
-                    if (issue.nodeId) setSelectedNodeId(issue.nodeId);
+                    if (issue.nodeId) focusNode(issue.nodeId);
                     setIssuesOpen(false);
                   }}
                   className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-[#F7F8FA]"

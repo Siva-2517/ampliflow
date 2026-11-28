@@ -19,7 +19,7 @@ export function LaunchCampaignModal() {
   const nodes = useWorkflowStore((s) => s.nodes);
   const edges = useWorkflowStore((s) => s.edges);
   const launchCampaign = useWorkflowStore((s) => s.launchCampaign);
-  const setSelectedNodeId = useWorkflowStore((s) => s.setSelectedNodeId);
+  const focusNode = useWorkflowStore((s) => s.focusNode);
 
   const [isLaunching, setIsLaunching] = useState(false);
 
@@ -137,7 +137,7 @@ export function LaunchCampaignModal() {
                         key={err.id}
                         type="button"
                         onClick={() => {
-                          if (err.nodeId) setSelectedNodeId(err.nodeId);
+                          if (err.nodeId) focusNode(err.nodeId);
                           setLaunchModalOpen(false);
                         }}
                         className="block w-full rounded-lg bg-white/90 px-2.5 py-1.5 text-left text-xs text-rose-800 hover:bg-white"

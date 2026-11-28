@@ -9,7 +9,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWorkflowStore } from '../../store/useWorkflowStore';
 import type { AppNavSection } from '../../types/workflow';
 
@@ -28,9 +28,21 @@ const NAV_ITEMS: Array<{
 ];
 
 export function AppSidebar() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1280 : false
+  );
   const activeNav = useWorkflowStore((s) => s.activeNav);
   const setActiveNav = useWorkflowStore((s) => s.setActiveNav);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 1280) {
+        setCollapsed(true);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   return (
     <aside

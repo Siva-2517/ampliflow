@@ -20,9 +20,20 @@ export function App() {
   const selectedNodeId = useWorkflowStore((s) => s.selectedNodeId);
 
   const [libraryOpen, setLibraryOpen] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
   );
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+
+  // Keep canvas spacious when viewport resizes below 1280px
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 1280) {
+        setLibraryOpen(false);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Automatically open inspector drawer on smaller viewports when a node is clicked
   useEffect(() => {
@@ -45,13 +56,13 @@ export function App() {
             />
 
             <div className="relative flex min-h-0 flex-1 overflow-hidden">
-              {/* Desktop docked Node Library; overlay on < md */}
-              <div className="hidden h-full md:block">
+              {/* Docked Node Library on xl+ (1280px+); overlay drawer below xl */}
+              <div className="hidden h-full xl:block">
                 <NodeLibrary open={libraryOpen} />
               </div>
 
               {libraryOpen && (
-                <div className="fixed inset-0 z-40 flex md:hidden">
+                <div className="fixed inset-0 z-40 flex xl:hidden">
                   <NodeLibrary
                     open={libraryOpen}
                     onCloseMobile={() => setLibraryOpen(false)}

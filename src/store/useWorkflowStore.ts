@@ -23,6 +23,7 @@ import type {
   WorkflowNodeKind,
 } from '../types/workflow';
 import { autoLayoutWorkflow } from '../utils/layout';
+import { wouldCreateCycle } from '../utils/graph';
 
 const STORAGE_KEY = 'ampliflow_workflow_v2';
 const MAX_HISTORY = 40;
@@ -53,6 +54,39 @@ function cloneSnapshot(
   };
 }
 
+function sanitizeGraph(
+  rawNodes: WorkflowNode[],
+  rawEdges: WorkflowEdge[]
+): { nodes: WorkflowNode[]; edges: WorkflowEdge[] } {
+  const seenNodeIds = new Set<string>();
+  const nodes: WorkflowNode[] = [];
+  for (const n of rawNodes) {
+    if (!n?.id || !n?.data?.kind || seenNodeIds.has(n.id)) continue;
+    seenNodeIds.add(n.id);
+    nodes.push(n);
+  }
+
+  const seenEdgeIds = new Set<string>();
+  const edges: WorkflowEdge[] = [];
+  for (const e of rawEdges) {
+    if (
+      !e?.id ||
+      !e?.source ||
+      !e?.target ||
+      e.source === e.target ||
+      seenEdgeIds.has(e.id) ||
+      !seenNodeIds.has(e.source) ||
+      !seenNodeIds.has(e.target)
+    ) {
+      continue;
+    }
+    seenEdgeIds.add(e.id);
+    edges.push(e);
+  }
+
+  return { nodes, edges };
+}
+
 function loadPersistedWorkflow(): PersistedState | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -63,11 +97,12 @@ function loadPersistedWorkflow(): PersistedState | null {
       Array.isArray(parsed.nodes) &&
       Array.isArray(parsed.edges)
     ) {
+      const clean = sanitizeGraph(parsed.nodes, parsed.edges);
       return {
         campaignName: parsed.campaignName || DEFAULT_CAMPAIGN_NAME,
         campaignStatus: parsed.campaignStatus === 'active' ? 'active' : 'draft',
-        nodes: parsed.nodes,
-        edges: parsed.edges,
+        nodes: clean.nodes,
+        edges: clean.edges,
         savedAt: parsed.savedAt || new Date().toISOString(),
       };
     }
@@ -112,6 +147,7 @@ interface WorkflowStore {
   nodes: WorkflowNode[];
   edges: WorkflowEdge[];
   selectedNodeId: string | null;
+  focusRequest: { nodeId: string; nonce: number } | null;
 
   past: HistorySnapshot[];
   future: HistorySnapshot[];
@@ -125,6 +161,7 @@ interface WorkflowStore {
   toasts: ToastItem[];
 
   setSelectedNodeId: (id: string | null) => void;
+  focusNode: (id: string) => void;
   setPreviewOpen: (open: boolean) => void;
   setLaunchModalOpen: (open: boolean) => void;
 
@@ -169,6 +206,7 @@ const initialStatus = persisted?.campaignStatus ?? 'draft';
 const initialSavedAt = persisted?.savedAt ?? new Date().toISOString();
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let deleteHistoryLockedInTick = false;
 
 function schedulePersist(
   set: (partial: Partial<WorkflowStore>) => void,
@@ -202,6 +240,7 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
   nodes: initialNodes,
   edges: initialEdges,
   selectedNodeId: null,
+  focusRequest: null,
 
   past: [],
   future: [],
@@ -215,6 +254,11 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
   toasts: [],
 
   setSelectedNodeId: (id) => set({ selectedNodeId: id }),
+  focusNode: (id) =>
+    set({
+      selectedNodeId: id,
+      focusRequest: { nodeId: id, nonce: Date.now() },
+    }),
   setPreviewOpen: (open) => set({ isPreviewOpen: open }),
   setLaunchModalOpen: (open) => set({ isLaunchModalOpen: open }),
 
@@ -253,10 +297,9 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
       edges: previous.edges,
       past: past.slice(0, -1),
       future: [currentSnapshot, ...future.slice(0, MAX_HISTORY - 1)],
-      selectedNodeId:
-        previous.nodes.some((n) => n.id === get().selectedNodeId)
-          ? get().selectedNodeId
-          : null,
+      selectedNodeId: previous.nodes.some((n) => n.id === get().selectedNodeId)
+        ? get().selectedNodeId
+        : null,
     });
     schedulePersist(set, get);
     get().addToast({ type: 'info', title: 'Undid last change' });
@@ -273,10 +316,9 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
       edges: next.edges,
       past: [...past.slice(-(MAX_HISTORY - 1)), currentSnapshot],
       future: future.slice(1),
-      selectedNodeId:
-        next.nodes.some((n) => n.id === get().selectedNodeId)
-          ? get().selectedNodeId
-          : null,
+      selectedNodeId: next.nodes.some((n) => n.id === get().selectedNodeId)
+        ? get().selectedNodeId
+        : null,
     });
     schedulePersist(set, get);
     get().addToast({ type: 'info', title: 'Redid change' });
@@ -292,9 +334,14 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
 
   onNodesChange: (changes) => {
     const hasRemove = changes.some((c) => c.type === 'remove');
-    if (hasRemove) {
+    if (hasRemove && !deleteHistoryLockedInTick) {
       get().pushHistory();
+      deleteHistoryLockedInTick = true;
+      queueMicrotask(() => {
+        deleteHistoryLockedInTick = false;
+      });
     }
+
     set((state) => {
       const nextNodes = applyNodeChanges(changes, state.nodes);
       const removedIds = new Set(
@@ -324,9 +371,14 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
 
   onEdgesChange: (changes) => {
     const hasRemove = changes.some((c) => c.type === 'remove');
-    if (hasRemove) {
+    if (hasRemove && !deleteHistoryLockedInTick) {
       get().pushHistory();
+      deleteHistoryLockedInTick = true;
+      queueMicrotask(() => {
+        deleteHistoryLockedInTick = false;
+      });
     }
+
     set((state) => ({
       edges: applyEdgeChanges(changes, state.edges),
     }));
@@ -336,11 +388,25 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
   },
 
   onConnect: (connection) => {
-    if (!connection.source || !connection.target) return;
-    if (connection.source === connection.target) return;
+    const { source, target, sourceHandle } = connection;
+    if (!source || !target) return;
+    if (source === target) return;
+
+    const { nodes, edges } = get();
+    const targetNode = nodes.find((n) => n.id === target);
+    if (!targetNode || targetNode.data.category === 'triggers') return;
+    if (wouldCreateCycle(edges, source, target)) {
+      get().addToast({
+        type: 'warning',
+        title: 'Circular connection blocked',
+        description: 'Workflow sequences must flow forward without loops.',
+      });
+      return;
+    }
+
     get().pushHistory();
 
-    const branchData = resolveBranchData(connection.sourceHandle);
+    const branchData = resolveBranchData(sourceHandle);
     const newEdge: WorkflowEdge = {
       ...connection,
       id: createId('edge'),
@@ -350,14 +416,9 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
     };
 
     set((state) => {
-      // If connecting from a branch handle, replace any existing edge on that exact handle
-      const filteredEdges = connection.sourceHandle
+      const filteredEdges = sourceHandle
         ? state.edges.filter(
-            (e) =>
-              !(
-                e.source === connection.source &&
-                e.sourceHandle === connection.sourceHandle
-              )
+            (e) => !(e.source === source && e.sourceHandle === sourceHandle)
           )
         : state.edges;
       return {
@@ -386,7 +447,7 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
 
     set((state) => {
       let nextEdges = state.edges;
-      if (options?.connectFromNodeId) {
+      if (options?.connectFromNodeId && item.category !== 'triggers') {
         const branchData = resolveBranchData(options.sourceHandle);
         const edge: WorkflowEdge = {
           id: createId('edge'),
@@ -465,8 +526,8 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
       id: createId('node'),
       selected: false,
       position: {
-        x: source.position.x + 48,
-        y: source.position.y + 48,
+        x: source.position.x + 56,
+        y: source.position.y + 56,
       },
       data: {
         ...structuredClone(source.data),
